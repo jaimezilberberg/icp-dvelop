@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Panel Sdr Dvelop",
+  "schemaVersion": 1,
+  "description": "Panel de seguimiento de SDR de dVelop: KPI semanales (leads nuevos, acciones de contacto, reuniones agendadas) contra la curva de ramp-up por antigüedad, inventario del pipe de Leads por etapa, alertas de calidad de datos y cuentas bloqueadas. Datos leídos de HubSpot; se actualiza todos los días a las 09:30 de Montevideo.",
+  "mcpTools": [],
+  "mcpServerNames": []
+}
+</script>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel SDR — dVelop</title>
+<style>
+  :root{
+    --page:#f9f9f7; --surface:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --grid:#e1e0d9; --base:#c3c2b7;
+    --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
+    --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root:where(:not([data-theme="light"])){
+      --page:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink2:#c3c2b7; --muted:#898781;
+      --grid:#2c2c2a; --base:#383835;
+      --s1:#3987e5; --s2:#d95926; --s3:#199e70;
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --page:#0d0d0d; --surface:#1a1a19; --ink:#fff; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --base:#383835;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--ink);
+       font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 64px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  h1{font-size:21px;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--ink2);font-size:13px;margin:4px 0 0}
+  .toggle{background:var(--surface);border:1px solid var(--grid);color:var(--ink2);
+          border-radius:8px;padding:6px 11px;font-size:12px;cursor:pointer}
+  .banner{background:var(--surface);border:1px solid var(--grid);border-left:3px solid var(--warn);
+          border-radius:10px;padding:13px 16px;margin:20px 0 24px;font-size:13.5px;color:var(--ink2)}
+  .banner b{color:var(--ink)}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+     margin:32px 0 12px;font-weight:600}
+  .grid{display:grid;gap:14px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  @media(max-width:760px){.g3,.g2{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:18px}
+  .label{font-size:12.5px;color:var(--ink2);margin:0 0 10px}
+  .hero{font-size:38px;font-weight:600;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+  .of{font-size:15px;color:var(--muted);font-weight:400}
+  .meter{height:7px;background:var(--grid);border-radius:4px;margin:13px 0 9px;overflow:hidden}
+  .fill{height:100%;border-radius:4px}
+  .foot{font-size:12px;color:var(--muted);margin:0}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;
+        padding:3px 8px;border-radius:20px;border:1px solid var(--grid)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);
+     font-weight:600;padding:0 10px 9px 0;border-bottom:1px solid var(--grid)}
+  td{padding:10px 10px 10px 0;border-bottom:1px solid var(--grid);color:var(--ink2)}
+  td:first-child{color:var(--ink)}
+  tr:last-child td{border-bottom:none}
+  .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .bar{display:flex;align-items:center;gap:10px}
+  .bar i{display:block;height:16px;border-radius:0 4px 4px 0;min-width:2px}
+  .note{font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+  .ok{color:var(--good)} .cr{color:var(--crit)} .wn{color:var(--ink2)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <h1>Panel SDR — Valentina Morel</h1>
+    <p class="sub">dVelop Software · pipe de Leads · datos al 10 de agosto de 2026, 09:30</p>
+  </div>
+  <button class="toggle" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">Cambiar tema</button>
+</header>
+
+<div class="banner">
+  <b>Semana previa al arranque.</b> Valentina empieza el 17 de agosto, así que los indicadores de actividad
+  están en cero por diseño, no por incumplimiento. Su mes 1 es de rampa y no tiene objetivo pleno de reuniones.
+  Lo que sí es real hoy es el inventario del pipe y la calidad de datos: eso es lo que hay que mirar esta semana.
+</div>
+
+<h2>KPI de la semana</h2>
+<div class="grid g3">
+  <div class="card">
+    <p class="label">Leads nuevos</p>
+    <div class="hero">0 <span class="of">/ 50</span></div>
+    <div class="meter"><div class="fill" style="width:2%;background:var(--s1)"></div></div>
+    <p class="foot">Objetivo 10 por día · <span class="pill wn">mes de rampa</span></p>
+  </div>
+  <div class="card">
+    <p class="label">Acciones de contacto</p>
+    <div class="hero">0 <span class="of">/ 100</span></div>
+    <div class="meter"><div class="fill" style="width:2%;background:var(--s2)"></div></div>
+    <p class="foot">Objetivo 20 por día entre mail, LinkedIn, WhatsApp y llamadas</p>
+  </div>
+  <div class="card">
+    <p class="label">Reuniones agendadas (mes)</p>
+    <div class="hero">0 <span class="of">/ 0</span></div>
+    <div class="meter"><div class="fill" style="width:0%;background:var(--s3)"></div></div>
+    <p class="foot">Mes 1 sin objetivo · sube a 5 en septiembre</p>
+  </div>
+</div>
+
+<h2>Inventario del pipe — 98 negocios</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>Etapa</th><th style="width:52%">Negocios</th><th class="num">Cant.</th></tr></thead>
+    <tbody>
+      <tr><td>Para contactar</td><td><div class="bar"><i style="width:100%;background:var(--s1)"></i></div></td><td class="num">54</td></tr>
+      <tr><td>1er Contacto</td><td><div class="bar"><i style="width:81%;background:var(--s1);opacity:.72"></i></div></td><td class="num">44</td></tr>
+      <tr><td>2do Contacto</td><td><div class="bar"><i style="width:1%;background:var(--s1);opacity:.5"></i></div></td><td class="num">0</td></tr>
+      <tr><td>Seguimiento</td><td><div class="bar"><i style="width:1%;background:var(--s1);opacity:.5"></i></div></td><td class="num">0</td></tr>
+      <tr><td>En conversaciones</td><td><div class="bar"><i style="width:1%;background:var(--s3)"></i></div></td><td class="num">0</td></tr>
+      <tr><td>Reunión programada</td><td><div class="bar"><i style="width:1%;background:var(--s3)"></i></div></td><td class="num">0</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Las 54 de "Para contactar" son las cuentas nuevas del ICP, prioridad Alta, nunca contactadas.
+  Las 44 de "1er Contacto" son las heredadas de Sabrina y ya recibieron algo antes, así que el mensaje tiene que
+  reconocer el contacto previo. El primer número mayor a cero en "En conversaciones" es la primera señal real
+  de que el motor arrancó.</p>
+</div>
+
+<h2>Alertas</h2>
+<div class="grid g2">
+  <div class="card">
+    <p class="label">Contactos sin email</p>
+    <div class="hero cr">66</div>
+    <p class="foot">Sobre 71 cargados · bloquea la prospección por mail</p>
+    <p class="note">Sin email, Valentina solo puede trabajar por LinkedIn. Es el cuello de botella
+    número uno de la semana.</p>
+  </div>
+  <div class="card">
+    <p class="label">Contactos sin perfil de LinkedIn</p>
+    <div class="hero cr">29</div>
+    <p class="foot">Sobre las 54 cuentas del ICP · tarea de la semana 2</p>
+    <p class="note">Tienen nombre, apellido, cargo y empresa, así que ubicar el perfil es rápido.
+    Es un paso previo obligatorio al primer toque.</p>
+  </div>
+  <div class="card">
+    <p class="label">Cuentas Verde sin tocar</p>
+    <div class="hero">54</div>
+    <p class="foot">Objetivo: llegar a cero al cierre del mes 1</p>
+  </div>
+  <div class="card">
+    <p class="label">Fichas sin referente identificado</p>
+    <div class="hero">2</div>
+    <p class="foot">ANP y Aeropuerto de Carrasco · primer sourcing real</p>
+  </div>
+</div>
+
+<h2>Curva de ramp-up — objetivo de reuniones por mes</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>Mes</th><th>Etapa</th><th style="width:40%">Objetivo</th><th class="num">Reuniones</th></tr></thead>
+    <tbody>
+      <tr><td>Ago 2026 · mes 1</td><td>Rampa</td><td><div class="bar"><i style="width:2%;background:var(--s3);opacity:.4"></i></div></td><td class="num">—</td></tr>
+      <tr><td>Set · mes 2</td><td>Objetivo base</td><td><div class="bar"><i style="width:50%;background:var(--s3)"></i></div></td><td class="num">5</td></tr>
+      <tr><td>Oct · mes 3</td><td>Objetivo base</td><td><div class="bar"><i style="width:50%;background:var(--s3)"></i></div></td><td class="num">5</td></tr>
+      <tr><td>Nov · mes 4</td><td>Intermedio</td><td><div class="bar"><i style="width:70%;background:var(--s3)"></i></div></td><td class="num">7</td></tr>
+      <tr><td>Dic · mes 5</td><td>Intermedio</td><td><div class="bar"><i style="width:70%;background:var(--s3)"></i></div></td><td class="num">7</td></tr>
+      <tr><td>Ene 2027 · mes 6+</td><td>Objetivo pleno</td><td><div class="bar"><i style="width:100%;background:var(--s3)"></i></div></td><td class="num">10</td></tr>
+    </tbody>
+  </table>
+  <p class="note">El semáforo del panel compara siempre contra el objetivo que corresponde a la antigüedad,
+  no contra un número fijo. HubSpot no puede calcular esto de forma nativa en ningún plan.</p>
+</div>
+
+<h2>Cuentas que Valentina no debe contactar</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>Cuenta</th><th>Situación</th></tr></thead>
+    <tbody>
+      <tr><td>CONAPROLE</td><td>Negociando en pipe de Ventas · USD 50.000 · 2 devs + arquitecto</td></tr>
+      <tr><td>ASSE</td><td>Calificando en pipe de Ventas</td></tr>
+      <tr><td>BlueCross &amp; BlueShield</td><td>Lead en pipe de Ventas</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Prospectarlas en frío desde el pipe de SDR pisaría negocios activos.</p>
+</div>
+
+<p class="note" style="margin-top:34px;border-top:1px solid var(--grid);padding-top:16px">
+  Panel generado desde HubSpot · se actualiza todos los días a las 09:30 (hora de Montevideo).
+  Los indicadores de actividad y reuniones salen de los objetos de actividad del CRM, así que dependen
+  de que cada mail se registre con el plugin de HubSpot en Gmail, cada llamada como llamada y cada
+  mensaje de LinkedIn como nota. Si algo no se registra, el panel lo muestra como cero.
+</p>
+
+</div>
+</body>
+</html>
