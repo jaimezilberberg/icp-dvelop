@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel SDR — DVelop Software</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Paleta oficial DVelop (Brandbook 2026) */
+    --bg:#F4F6F8; --surface:#FFFFFF; --ink:#1C1C20; --ink2:#4A4F55;
+    --s1:#2E54D4; --s2:#2ED2CB; --s3:#6C4AFF;
+    --good:#4CC76D; --warn:#FFB020; --crit:#FF4E5E; --info:#2E90FF;
+    --border: #D8DDE2;
+    --shadow: 0 1px 2px rgba(28,28,32,0.04), 0 4px 12px rgba(28,28,32,0.05);
+    --font-heading: 'Space Grotesk', 'Segoe UI', Helvetica, Arial, sans-serif;
+    --font-body: 'Manrope', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1C1C20; --surface:#25252B; --ink:#FFFFFF; --ink2:#A2A9B0;
+      --s1:#7FA0FF; --s2:#2ED2CB; --s3:#8F74FF;
+      --good:#4CC76D; --warn:#FFB020; --crit:#FF4E5E; --info:#7FA0FF;
+      --border: rgba(255,255,255,0.09);
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.3);
+    }
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  .topbar{ height:5px; width:100%; background:linear-gradient(90deg,#2ED2CB,#2E54D4,#6C4AFF); }
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family: var(--font-body);
+    padding: 32px 24px 56px;
+    max-width: 1080px; margin: 0 auto;
+  }
+  header{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    flex-wrap:wrap; gap:16px; margin-bottom:28px; padding-bottom:20px;
+    border-bottom:1px solid var(--border);
+  }
+  .brand{ display:flex; align-items:center; gap:14px; }
+  .dvelop-logo{ width:108px; height:auto; color:var(--ink); flex-shrink:0; }
+  h1{ font-family:var(--font-heading); font-size:20px; margin:0 0 4px; font-weight:600; letter-spacing:-0.01em;}
+  .subtitle{ color:var(--ink2); font-size:13px; margin:0;}
+  .genmeta{ text-align:right; color:var(--ink2); font-size:12px; line-height:1.5;}
+  .genmeta strong{color:var(--ink); font-weight:600;}
+  .banner{
+    background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+    border:1px solid color-mix(in srgb, var(--warn) 40%, var(--border));
+    border-radius:10px; padding:12px 16px; font-size:13px; color:var(--ink);
+    margin-bottom:28px;
+  }
+  .banner b{color:color-mix(in srgb, var(--warn) 75%, var(--ink));}
+  section{ margin-bottom: 36px; }
+  h2{
+    font-family:var(--font-heading);
+    font-size:13px; text-transform:uppercase; letter-spacing:0.06em;
+    color:var(--ink2); font-weight:600; margin:0 0 14px;
+  }
+  .cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+  @media (max-width:800px){ .cards{grid-template-columns:1fr;} }
+  .card{
+    background:var(--surface); border:1px solid var(--border); border-radius:14px;
+    padding:20px; box-shadow:var(--shadow);
+  }
+  .card .label{ font-size:12px; color:var(--ink2); font-weight:600; text-transform:uppercase; letter-spacing:0.04em;}
+  .card .big{ font-family:var(--font-heading); font-size:38px; font-weight:700; margin:8px 0 2px; line-height:1;}
+  .card .target{ font-size:12.5px; color:var(--ink2); margin-bottom:12px;}
+  .barwrap{ height:8px; border-radius:6px; background:var(--border); overflow:hidden; margin-bottom:8px;}
+  .bar{ height:100%; border-radius:6px; }
+  .status{ font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:20px; display:inline-block; }
+  .status.good{ color:#fff; background:var(--good);}
+  .status.warn{ color:#1a1400; background:var(--warn);}
+  .status.crit{ color:#fff; background:var(--crit);}
+  .status.ramp{ color:var(--ink2); background:transparent; border:1px solid var(--border); }
+  .breakdown{ font-size:11.5px; color:var(--ink2); margin-top:8px; display:flex; gap:10px; flex-wrap:wrap;}
+  .breakdown span{ display:inline-flex; align-items:center; gap:4px;}
+  .dot{ width:7px; height:7px; border-radius:50%; display:inline-block;}
+
+  .stages{ background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:8px 20px; box-shadow:var(--shadow);}
+  .stage-row{ display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border); gap:16px;}
+  .stage-row:last-child{border-bottom:none;}
+  .stage-name{ font-size:13.5px; font-weight:600; min-width:170px;}
+  .stage-bar-wrap{ flex:1; height:10px; background:var(--border); border-radius:6px; overflow:hidden;}
+  .stage-bar{ height:100%; border-radius:6px; background:var(--s1);}
+  .stage-count{ font-size:14px; font-weight:700; min-width:36px; text-align:right;}
+  .stage-total{ font-size:12px; color:var(--ink2); padding:10px 0 2px; text-align:right;}
+
+  .alerts{ display:flex; flex-direction:column; gap:10px; }
+  .alert{ background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--warn);
+    border-radius:10px; padding:12px 16px; font-size:13.5px; box-shadow:var(--shadow); }
+  .alert.crit{ border-left-color:var(--crit); }
+  .alert.ok{ border-left-color:var(--good); }
+  .alert .tag{ font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--ink2); display:block; margin-bottom:3px;}
+  .alert b{ font-weight:700; }
+  .alert small{ color:var(--ink2); display:block; margin-top:3px; }
+
+  table{ width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--border); border-radius:14px; overflow:hidden; box-shadow:var(--shadow);}
+  th,td{ text-align:left; padding:12px 16px; font-size:13px; border-bottom:1px solid var(--border);}
+  th{ color:var(--ink2); font-weight:700; font-size:11.5px; text-transform:uppercase; letter-spacing:0.04em; }
+  tr:last-child td{ border-bottom:none; }
+  tr.current{ background: color-mix(in srgb, var(--s1) 10%, transparent); }
+  tr.current td:first-child{ font-weight:700; }
+  .pill{ font-size:11px; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--s1); color:#fff; }
+
+  .blocked{ display:flex; gap:10px; flex-wrap:wrap; }
+  .blocked .chip{
+    background:var(--surface); border:1px solid var(--border); border-radius:20px;
+    padding:8px 16px; font-size:13px; font-weight:600; box-shadow:var(--shadow);
+    display:flex; align-items:center; gap:8px;
+  }
+  .blocked .chip::before{ content:"⛔"; font-size:12px; }
+  .glossary td:first-child{ font-weight:700; white-space:nowrap; }
+  .glossary td{ vertical-align:top; }
+  .glossary td:nth-child(2), .glossary td:nth-child(3){ font-size:12.5px; color:var(--ink2); }
+  footer{ margin-top:40px; color:var(--ink2); font-size:11.5px; text-align:center; font-family:var(--font-heading); }
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+
+<header>
+  <div class="brand">
+    <svg class="dvelop-logo" viewBox="0 0 753 211" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_88_2488)">
+<path d="M310.311 3.26402C304.922 -1.48028 296.705 -0.993686 291.926 4.37914L170.47 149.81L185.845 53.2617H155.054C147.915 53.282 141.204 59.0603 140.085 66.1768C138.947 73.2932 143.828 79.0513 150.966 79.0513H155.4L137.787 189.671C136.892 195.368 139.862 200.964 145.088 203.437C146.858 204.269 148.77 204.674 150.641 204.674C154.281 204.674 157.861 203.153 160.382 200.295L311.409 21.5925C316.168 16.2196 315.68 8.02861 310.291 3.26402H310.311Z" fill="#2E54D4"/>
+<path d="M466.911 148.918H406.895C401.993 148.918 398.637 144.944 399.41 140.058L411.633 63.1559C412.508 57.6411 408.745 53.1807 403.213 53.1807C397.682 53.1807 392.496 57.6411 391.621 63.1559L379.398 140.058C376.876 155.974 387.757 168.869 403.722 168.869H463.718C469.25 168.869 474.436 164.408 475.31 158.894C476.185 153.379 472.422 148.918 466.891 148.918H466.911Z" fill="currentColor"/>
+<path d="M355.257 100.238H283.71C274.415 100.238 264.002 104.253 257.108 110.497C250.193 116.742 245.231 125.298 243.746 134.584C242.262 143.89 244.499 152.446 249.441 158.691C254.342 164.935 263.474 168.95 272.748 168.95H344.336C349.868 168.95 355.034 164.489 355.928 158.974C356.803 153.46 353.041 148.999 347.509 148.999H277.283C273.785 148.999 269.555 147.56 267.48 144.985C265.446 142.41 264.43 138.76 265.08 134.604C265.731 130.448 267.907 126.819 270.775 124.223C273.663 121.648 278.361 120.209 281.859 120.189H352.085C357.617 120.189 362.803 115.728 363.677 110.213C364.552 104.719 360.769 100.238 355.257 100.238Z" fill="currentColor"/>
+<path d="M362.742 53.1807H316.575C311.084 53.1807 305.939 57.6209 305.064 63.095C304.19 68.5693 307.932 73.0094 313.423 73.0094H359.589C365.08 73.0094 370.246 68.5693 371.121 63.095C371.995 57.6209 368.233 53.1807 362.762 53.1807H362.742Z" fill="currentColor"/>
+<path d="M189.038 211C186.598 211 183.852 210.25 182.103 208.871C181.493 208.384 181.086 207.796 181.086 207.127C181.086 206.195 181.676 205.546 182.611 205.546C182.937 205.546 183.242 205.647 183.547 205.83C185.174 206.843 186.292 207.756 189.119 207.756C191.946 207.756 193.146 206.56 193.146 205.221C193.146 203.721 191.967 202.971 188.367 202.018C182.916 200.558 181.289 198.815 181.289 195.794C181.289 192.104 184.442 190.157 189.221 190.157C190.299 190.157 191.763 190.34 193.065 190.705C194.448 191.09 196.197 191.982 196.197 193.178C196.197 193.989 195.729 194.841 194.692 194.841C194.448 194.841 194.224 194.8 193.96 194.679C192.577 194.05 191.133 193.421 189.241 193.421C186.557 193.421 184.93 194.151 184.93 195.713C184.93 197.193 186.13 197.699 189.73 198.754C193.838 199.97 196.766 201.146 196.766 205.019C196.766 208.506 194.122 211 189.018 211H189.038Z" fill="#2E54D4"/>
+<path d="M223.327 211C217.45 211 213.057 206.418 213.057 200.578C213.057 194.739 217.45 190.157 223.327 190.157C229.205 190.157 233.618 194.739 233.618 200.578C233.618 206.418 229.225 211 223.327 211ZM223.327 193.482C219.239 193.482 216.758 196.747 216.758 200.578C216.758 204.41 219.26 207.675 223.327 207.675C227.395 207.675 229.917 204.41 229.917 200.578C229.917 196.747 227.415 193.482 223.327 193.482Z" fill="#2E54D4"/>
+<path d="M263.738 193.989H254.566V198.693H259.691C260.606 198.693 261.379 199.483 261.379 200.457C261.379 201.43 260.626 202.18 259.691 202.18H254.566V209.033C254.566 210.067 253.752 210.878 252.735 210.878C251.719 210.878 250.905 210.067 250.905 209.033V192.367C250.905 191.333 251.719 190.522 252.735 190.522H263.738C264.694 190.522 265.446 191.272 265.446 192.245C265.446 193.219 264.674 193.989 263.738 193.989Z" fill="#2E54D4"/>
+<path d="M295.546 193.989H290.401V209.013C290.401 210.047 289.567 210.878 288.55 210.878C287.533 210.878 286.74 210.026 286.74 209.013V193.989H281.574C280.618 193.989 279.825 193.198 279.825 192.266C279.825 191.333 280.578 190.522 281.574 190.522H295.546C296.502 190.522 297.295 191.313 297.295 192.266C297.295 193.219 296.543 193.989 295.546 193.989Z" fill="#2E54D4"/>
+<path d="M332.235 204.39L336.77 191.495C336.994 190.765 337.523 190.279 338.397 190.279C339.516 190.279 340.085 191.09 340.085 192.002C340.085 192.164 340.065 192.327 340.004 192.509L333.903 209.722C333.699 210.391 333.13 210.878 332.215 210.878C331.422 210.878 330.832 210.452 330.588 209.763L326.297 196.706L322.005 209.763C321.761 210.452 321.172 210.878 320.378 210.878C319.483 210.878 318.914 210.391 318.69 209.722L312.589 192.509C312.528 192.327 312.508 192.144 312.508 192.002C312.508 191.09 313.077 190.279 314.175 190.279C315.05 190.279 315.579 190.765 315.802 191.495L320.338 204.39L324.67 191.455C324.914 190.765 325.422 190.279 326.297 190.279C327.171 190.279 327.68 190.765 327.924 191.455L332.255 204.39H332.235Z" fill="#2E54D4"/>
+<path d="M366.911 206.195H358.003L356.295 209.885C355.969 210.493 355.542 210.878 354.769 210.878C353.691 210.878 353.02 210.026 353.02 209.155C353.02 208.911 353.081 208.668 353.203 208.425L360.891 191.232C361.155 190.623 361.664 190.279 362.457 190.279C363.25 190.279 363.738 190.603 364.002 191.232L371.71 208.425C371.832 208.668 371.893 208.911 371.893 209.155C371.893 210.026 371.243 210.878 370.144 210.878C369.372 210.878 368.945 210.513 368.619 209.885L366.911 206.195ZM362.477 195.287L359.345 202.971H365.609L362.477 195.287Z" fill="#2E54D4"/>
+<path d="M405.512 209.033C405.512 209.966 404.779 210.878 403.681 210.878C402.868 210.878 402.359 210.513 402.054 209.884L398.536 202.606H392.495V209.033C392.495 210.067 391.682 210.878 390.665 210.878C389.648 210.878 388.835 210.067 388.835 209.033V192.367C388.835 191.333 389.648 190.522 390.665 190.522H398.393C403.376 190.522 405.512 192.995 405.512 196.564C405.512 198.916 404.495 200.943 402.197 201.937L405.288 208.242C405.41 208.485 405.512 208.749 405.512 209.013V209.033ZM398.902 193.908H392.495V199.443H398.902C400.915 199.443 401.81 197.963 401.81 196.604C401.81 195.246 400.915 193.908 398.902 193.908Z" fill="#2E54D4"/>
+<path d="M436.262 210.635H424.995C423.958 210.635 423.124 209.824 423.124 208.79V192.367C423.124 191.333 423.958 190.522 424.995 190.522H435.815C436.77 190.522 437.564 191.252 437.564 192.225C437.564 193.198 436.77 193.948 435.815 193.948H426.785V198.754H431.747C432.662 198.754 433.455 199.504 433.455 200.477C433.455 201.45 432.683 202.18 431.747 202.18H426.785V207.249H436.262C437.218 207.249 438.011 207.999 438.011 208.972C438.011 209.945 437.218 210.655 436.262 210.655V210.635Z" fill="#2E54D4"/>
+<path d="M484.605 211C481.635 211 478.91 209.945 477.039 208.486C476.775 208.242 476.612 207.999 476.612 207.735C476.612 207.31 476.937 207.006 477.364 207.006C477.629 207.006 477.873 207.127 478.097 207.269C479.601 208.323 481.737 209.418 484.584 209.418C488.204 209.418 490.258 207.938 490.258 205.708C490.258 203.478 488.001 202.383 484.483 201.329C478.544 199.524 477.019 197.639 477.019 195.287C477.019 191.799 480.476 190.157 484.483 190.157C486.862 190.157 489.038 190.786 490.95 192.083C491.214 192.266 491.357 192.448 491.357 192.732C491.357 193.097 491.092 193.523 490.543 193.523C490.401 193.523 490.218 193.462 490.075 193.361C488.204 192.225 486.252 191.718 484.462 191.718C481.33 191.718 478.849 192.773 478.849 195.266C478.849 197.335 480.496 198.369 484.523 199.686C489.242 201.268 492.068 202.282 492.068 205.647C492.068 209.013 489.242 211 484.605 211Z" fill="#2E54D4"/>
+<path d="M518.914 211C512.894 211 508.806 206.195 508.806 200.578C508.806 194.962 512.894 190.157 518.914 190.157C524.934 190.157 528.961 194.962 528.961 200.578C528.961 206.195 524.934 211 518.914 211ZM518.914 191.759C513.748 191.759 510.616 195.956 510.616 200.578C510.616 205.201 513.748 209.398 518.914 209.398C524.08 209.398 527.151 205.201 527.151 200.578C527.151 195.956 524.08 191.759 518.914 191.759Z" fill="#2E54D4"/>
+<path d="M559.467 209.013C559.915 209.013 560.281 209.378 560.281 209.824C560.281 210.27 559.915 210.635 559.467 210.635H547.794C547.285 210.635 546.899 210.25 546.899 209.722V191.171C546.899 190.664 547.305 190.279 547.794 190.279C548.282 190.279 548.688 190.664 548.688 191.171V208.992H559.447L559.467 209.013Z" fill="#2E54D4"/>
+<path d="M576.51 202.748V191.191C576.51 190.685 576.897 190.299 577.405 190.299C577.913 190.299 578.3 190.685 578.3 191.191V202.849C578.3 206.762 580.313 209.398 584.93 209.398C589.547 209.398 591.58 206.762 591.58 202.849V191.191C591.58 190.685 591.967 190.299 592.475 190.299C592.984 190.299 593.37 190.685 593.37 191.191V202.748C593.37 207.796 590.157 211.02 584.91 211.02C579.663 211.02 576.47 207.796 576.47 202.748H576.51Z" fill="#2E54D4"/>
+<path d="M618.304 210.878C617.796 210.878 617.409 210.493 617.409 209.966V192.144H610.921C610.474 192.144 610.108 191.779 610.108 191.333C610.108 190.887 610.474 190.522 610.921 190.522H625.707C626.154 190.522 626.52 190.887 626.52 191.333C626.52 191.779 626.154 192.144 625.707 192.144H619.219V209.966C619.219 210.493 618.833 210.878 618.324 210.878H618.304Z" fill="#2E54D4"/>
+<path d="M644.479 210.878C643.97 210.878 643.584 210.493 643.584 209.966V191.171C643.584 190.664 643.97 190.279 644.479 190.279C644.987 190.279 645.394 190.664 645.394 191.171V209.966C645.394 210.493 645.007 210.878 644.479 210.878Z" fill="#2E54D4"/>
+<path d="M673.582 211C667.562 211 663.474 206.195 663.474 200.578C663.474 194.962 667.562 190.157 673.582 190.157C679.602 190.157 683.608 194.962 683.608 200.578C683.608 206.195 679.602 211 673.582 211ZM673.582 191.759C668.416 191.759 665.284 195.956 665.284 200.578C665.284 205.201 668.416 209.398 673.582 209.398C678.747 209.398 681.818 205.201 681.818 200.578C681.818 195.956 678.747 191.759 673.582 191.759Z" fill="#2E54D4"/>
+<path d="M716.718 210.878C716.392 210.878 716.209 210.736 716.026 210.493L703.274 193.604V210.047C703.274 210.493 702.929 210.899 702.441 210.899C701.932 210.899 701.566 210.513 701.566 210.047V191.171C701.566 190.644 701.912 190.299 702.461 190.299C702.766 190.299 702.99 190.482 703.152 190.685L715.863 207.594V191.171C715.863 190.644 716.23 190.299 716.718 190.299C717.206 190.299 717.572 190.685 717.572 191.171V210.047C717.572 210.493 717.267 210.899 716.697 210.899L716.718 210.878Z" fill="#2E54D4"/>
+<path d="M743.909 211C740.919 211 738.194 209.945 736.343 208.486C736.059 208.242 735.916 207.999 735.916 207.735C735.916 207.31 736.242 207.006 736.669 207.006C736.933 207.006 737.177 207.127 737.381 207.269C738.886 208.323 741.021 209.418 743.868 209.418C747.468 209.418 749.543 207.938 749.543 205.708C749.543 203.478 747.285 202.383 743.767 201.329C737.808 199.524 736.323 197.639 736.323 195.287C736.323 191.799 739.78 190.157 743.767 190.157C746.146 190.157 748.322 190.786 750.234 192.083C750.498 192.266 750.661 192.448 750.661 192.732C750.661 193.097 750.376 193.523 749.827 193.523C749.685 193.523 749.502 193.462 749.36 193.361C747.488 192.225 745.536 191.718 743.746 191.718C740.614 191.718 738.133 192.773 738.133 195.266C738.133 197.335 739.781 198.369 743.807 199.686C748.526 201.268 751.353 202.282 751.353 205.647C751.353 209.013 748.526 211 743.889 211H743.909Z" fill="#2E54D4"/>
+<path d="M100.773 53.1807H11.7144C6.20294 53.1807 0.996507 57.6411 0.142328 63.1559C-0.73219 68.6706 3.03027 73.1311 8.5621 73.1311H97.6205C102.522 73.1311 105.878 77.1049 105.105 82.0115L95.7698 140.727C94.9766 145.634 90.36 149.587 85.4586 149.608H27.9438L36.1602 98.6773C37.0144 93.264 33.2113 88.8846 27.6388 88.8846C22.0663 88.8846 16.8802 93.264 16.026 98.6773L15.7006 100.664L4.7793 169.558H82.3063C98.2713 169.558 113.26 156.663 115.782 140.727L125.117 82.0115C127.639 66.0957 116.758 53.2009 100.793 53.1807H100.773Z" fill="currentColor"/>
+<path d="M746.858 63.4397C741.957 57.1951 734.147 53.1807 724.873 53.1807H652.41C646.919 53.1807 641.774 57.6209 640.899 63.095C640.025 68.5693 643.767 73.0094 649.278 73.0094L721.7 73.1311C725.198 73.1311 728.107 74.5706 730.161 77.1455C732.195 79.7204 733.212 83.3699 732.561 87.5262C731.89 91.7028 729.734 95.332 726.866 97.9069C723.978 100.482 720.622 101.921 717.124 101.942H655.949L656.457 98.9815C657.352 93.5884 653.59 89.1685 648.038 89.1076C642.485 89.0468 637.238 93.3856 636.323 98.7787L635.794 101.921L631.605 126.697L626.134 161.428C625.259 166.943 629.022 171.403 634.554 171.403C640.086 171.403 645.272 166.943 646.146 161.428L649.136 142.288L652.573 121.851H713.931C723.226 121.851 732.296 117.837 739.191 111.592C746.106 105.348 751.068 96.7918 752.532 87.4857C754.017 78.1998 751.78 69.6438 746.838 63.3992L746.858 63.4397Z" fill="currentColor"/>
+<path d="M589.831 168.524H515.152C499.187 168.524 488.245 155.812 490.686 140.16L497.458 96.7516C497.458 96.7516 497.458 96.7516 497.458 96.7314L500.366 78.1799C501.505 70.3944 506.264 63.0954 512.548 58.635C518.833 54.0934 526.195 52.0457 533.374 52.0254H589.811C605.43 52.0254 616.23 64.1903 614.379 79.4167C614.725 80.5723 608.684 122.764 608.684 122.764C608.44 124.447 607.728 126.008 606.732 127.387L606.468 127.752C604.291 130.55 600.834 132.456 597.173 132.496C591.601 132.537 587.716 128.279 588.489 122.967L591.519 103.382L593.919 82.6606C594.346 80.2074 593.614 76.9837 592.007 74.8143C590.543 72.7868 588.774 71.8542 587.208 71.7122C587.045 71.7122 586.903 71.692 586.74 71.692H530.283C527.008 71.692 524.446 72.6652 523.002 73.7397C521.578 74.8751 520.826 75.7469 520.358 78.2002L511.003 137.95C510.576 140.403 511.308 143.627 512.915 145.796C514.399 147.824 516.148 148.757 517.735 148.898C517.877 148.898 518.04 148.919 518.202 148.919L592.862 149.04C598.373 149.04 602.136 153.399 601.281 158.793C600.448 164.186 595.302 168.545 589.811 168.545L589.831 168.524Z" fill="currentColor"/>
+</g>
+<defs>
+<clipPath id="clip0_88_2488">
+<rect width="753" height="211" fill="white"/>
+</clipPath>
+</defs>
+</svg>
+
+    <div>
+      <h1>Panel diario de seguimiento SDR</h1>
+      <p class="subtitle">Valentina Morel · Pipeline "Leads" (SDR)</p>
+    </div>
+  </div>
+  <div class="genmeta">
+    Generado: <strong>13/08/2026 09:45</strong> (America/Montevideo)<br>
+    Antigüedad: <strong>mes 1 (rampa)</strong>
+  </div>
+</header>
+
+<div class="banner">
+  <b>⚠ Aún no arrancó.</b> La fecha de ingreso de Valentina es el <b>17/08/2026</b> (faltan 4 días). Los números de esta corrida son el estado del pipe heredado/preparado antes de su arranque — los KPI diarios y semanales recién aplican desde el mes 2, así que hoy se muestran sin objetivo fijo ("en rampa").
+</div>
+
+<section>
+  <h2>KPI de la semana en curso (10/08 – 13/08)</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="label">Leads nuevos (semana)</div>
+      <div class="big">0</div>
+      <div class="target">Objetivo semanal desde mes 2: 50 · mes 1 sin objetivo fijo</div>
+      <div class="barwrap"><div class="bar" style="width:0%; background:var(--s1);"></div></div>
+      <span class="status ramp">MES DE RAMPA</span>
+    </div>
+    <div class="card">
+      <div class="label">Acciones de contacto (semana)</div>
+      <div class="big">5</div>
+      <div class="target">Objetivo semanal desde mes 2: 100 · mes 1 sin objetivo fijo</div>
+      <div class="barwrap"><div class="bar" style="width:5%; background:var(--s2);"></div></div>
+      <span class="status ramp">MES DE RAMPA</span>
+      <div class="breakdown">
+        <span><span class="dot" style="background:var(--s1);"></span>Email: 0</span>
+        <span><span class="dot" style="background:var(--s2);"></span>Llamadas: 0</span>
+        <span><span class="dot" style="background:var(--s3);"></span>Notas: 5</span>
+        <span><span class="dot" style="background:var(--ink2);"></span>Reuniones: 0</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="label">Reuniones agendadas (mes)</div>
+      <div class="big">0</div>
+      <div class="target">Objetivo mes 1: rampa, sin objetivo pleno (desde mes 2-3: 5/mes)</div>
+      <div class="barwrap"><div class="bar" style="width:0%; background:var(--s3);"></div></div>
+      <span class="status ramp">MES DE RAMPA</span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Inventario del pipe por etapa (negocios abiertos — propietario Valentina)</h2>
+  <div class="stages">
+    <div class="stage-row">
+      <div class="stage-name">Para contactar</div>
+      <div class="stage-bar-wrap"><div class="stage-bar" style="width:35%; background:var(--s1);"></div></div>
+      <div class="stage-count">35</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-name">1er Contacto</div>
+      <div class="stage-bar-wrap"><div class="stage-bar" style="width:65%; background:var(--s1);"></div></div>
+      <div class="stage-count">64</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-name">2do Contacto</div>
+      <div class="stage-bar-wrap"><div class="stage-bar" style="width:0%; background:var(--s1);"></div></div>
+      <div class="stage-count">0</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-name">Seguimiento</div>
+      <div class="stage-bar-wrap"><div class="stage-bar" style="width:0%; background:var(--s1);"></div></div>
+      <div class="stage-count">0</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-name">En conversaciones</div>
+      <div class="stage-bar-wrap"><div class="stage-bar" style="width:0%; background:var(--s1);"></div></div>
+      <div class="stage-count">0</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-name">Reunión programada</div>
+      <div class="stage-bar-wrap"><div class="stage-bar" style="width:0%; background:var(--s1);"></div></div>
+      <div class="stage-count">0</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-name">Reunión realizada</div>
+      <div class="stage-bar-wrap"><div class="stage-bar" style="width:0%; background:var(--s1);"></div></div>
+      <div class="stage-count">0</div>
+    </div>
+    <div class="stage-row">
+      <div class="stage-name">Perdido</div>
+      <div class="stage-bar-wrap"><div class="stage-bar" style="width:0%; background:var(--ink2);"></div></div>
+      <div class="stage-count">0</div>
+    </div>
+    <div class="stage-total">Total negocios abiertos: 99</div>
+  </div>
+</section>
+
+<section>
+  <h2>Alertas</h2>
+  <div class="alerts">
+    <div class="alert">
+      <span class="tag">Cobertura</span>
+      <b>34 negocios de prioridad Alta en "Para contactar" sin ninguna actividad registrada.</b>
+      <small>Es el backlog inicial preparado para el arranque de Valentina (17/08) — esperado en esta etapa previa, no es una desviación de desempeño.</small>
+    </div>
+    <div class="alert">
+      <span class="tag">Calidad de datos</span>
+      <b>2 contactos creados después del 08/08 sin email ni LinkedIn.</b>
+      <small>Alejandra Rodriguez (11/08, propietaria Valentina) y María del Carmen Barreiro (09/08, propietario Jaime).</small>
+    </div>
+    <div class="alert ok">
+      <span class="tag">Actividad</span>
+      <b>0 negocios sin actividad hace más de 7 días.</b>
+      <small>Todo el pipe fue tocado en los últimos días (preparación previa al arranque).</small>
+    </div>
+    <div class="alert ok">
+      <span class="tag">Pérdidas</span>
+      <b>0 negocios cerrados perdidos en el pipe de SDR este mes.</b>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Curva de ramp-up de objetivos</h2>
+  <table>
+    <thead>
+      <tr><th>Antigüedad</th><th>Reuniones / mes</th><th>Leads nuevos / día</th><th>Acciones de contacto / día</th></tr>
+    </thead>
+    <tbody>
+      <tr class="current"><td>Mes 1 (actual) <span class="pill">HOY</span></td><td>Rampa — sin objetivo pleno</td><td>Sin objetivo fijo</td><td>Sin objetivo fijo</td></tr>
+      <tr><td>Mes 2 – 3</td><td>5</td><td>10</td><td>20</td></tr>
+      <tr><td>Mes 4 – 5</td><td>7</td><td>10</td><td>20</td></tr>
+      <tr><td>Mes 6+</td><td>10</td><td>10</td><td>20</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Cuentas bloqueadas (no contactar — pertenecen al pipe de Ventas)</h2>
+  <div class="blocked">
+    <div class="chip">CONAPROLE</div>
+    <div class="chip">ASSE</div>
+    <div class="chip">BlueCross &amp; BlueShield</div>
+  </div>
+</section>
+
+<section>
+  <h2>Glosario de etapas del pipe</h2>
+  <table class="glossary">
+    <thead>
+      <tr><th>Etapa</th><th>Qué significa</th><th>Cuándo avanza</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Para contactar</td><td>Lead nuevo asignado a la SDR, sin ningún intento de contacto todavía.</td><td>Pasa a "1er Contacto" en cuanto se registra el primer intento (email, llamada, LinkedIn o WhatsApp).</td></tr>
+      <tr><td>1er Contacto</td><td>Ya se hizo un primer intento de contacto y se espera respuesta.</td><td>Pasa a "2do Contacto" si no responde y se insiste; a "En conversaciones" si responde y hay intercambio.</td></tr>
+      <tr><td>2do Contacto</td><td>Segundo intento de contacto tras no obtener respuesta al primero.</td><td>Pasa a "Seguimiento" si sigue sin responder pero se decide seguir insistiendo en el tiempo; a "En conversaciones" si responde.</td></tr>
+      <tr><td>Seguimiento</td><td>Contacto de mediano plazo a un lead que todavía no calificó para conversación activa.</td><td>Pasa a "En conversaciones" si el lead muestra interés real; a "Perdido" si se agota el seguimiento sin respuesta.</td></tr>
+      <tr><td>En conversaciones</td><td>Intercambio activo con el lead: dudas, alineación de necesidad y fit.</td><td>Pasa a "Reunión programada" cuando se agenda una reunión con el prospecto.</td></tr>
+      <tr><td>Reunión programada</td><td>La reunión con el prospecto está agendada en el calendario.</td><td>Pasa a "Reunión realizada" una vez que la reunión se lleva a cabo.</td></tr>
+      <tr><td>Reunión realizada</td><td>La reunión se realizó — es el objetivo final de la SDR sobre ese lead.</td><td>Etapa de cierre para la SDR; el negocio queda listo para handoff a ventas.</td></tr>
+      <tr><td>Perdido</td><td>El lead no calificó o no hubo forma de contactarlo.</td><td>Etapa final; se documenta el motivo de pérdida.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>Panel generado automáticamente a partir de HubSpot · dVelop Software</footer>
+
+</body>
+</html>
